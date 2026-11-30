@@ -716,10 +716,8 @@ defmodule LivebookWeb.CoreComponents do
           animated_status_circle_class(@variant),
           "animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
         ]}
-      >
-      </span>
-      <span class={[status_circle_class(@variant), "relative inline-flex rounded-full h-2.5 w-2.5"]}>
-      </span>
+      ></span>
+      <span class={[status_circle_class(@variant), "relative inline-flex rounded-full h-2.5 w-2.5"]}></span>
     </span>
     """
   end
@@ -924,7 +922,7 @@ defmodule LivebookWeb.CoreComponents do
   attr :small, :boolean, default: false
   attr :class, :string, default: nil
 
-  attr :rest, :global, include: ~w(href patch navigate download name)
+  attr :rest, :global, include: ~w(href patch navigate download name type target)
 
   slot :inner_block
 
@@ -998,7 +996,7 @@ defmodule LivebookWeb.CoreComponents do
   attr :small, :boolean, default: false
   attr :class, :string, default: nil
 
-  attr :rest, :global, include: ~w(href patch navigate download name)
+  attr :rest, :global, include: ~w(href patch navigate download name type target)
 
   slot :inner_block
 

@@ -38,6 +38,7 @@ defmodule LivebookWeb.SessionLive.BinComponent do
           </p>
           <form
             :if={@bin_entries != []}
+            id="cell-bin-search-form"
             phx-change="search"
             phx-nosubmit
             phx-target={@myself}

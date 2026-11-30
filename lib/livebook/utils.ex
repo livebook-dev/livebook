@@ -930,14 +930,27 @@ defmodule Livebook.Utils do
   end
 
   @doc """
-  Req plugin adding global Livebook-specific plugs.
-
-  The plugin covers cacerts and HTTP proxy configuration.
+  Adds Livebook's proxy and CA settings to a Req request.
   """
   @spec req_attach_defaults(Req.Request.t()) :: Req.Request.t()
   def req_attach_defaults(req) do
     Req.Request.append_request_steps(req,
-      connect_options: fn request ->
+      finch: fn request ->
+        # Req runs this step again on redirect, and then the request
+        # has the options that we set for the previous URL. So we keep
+        # the original options in a private field.
+        {user_connect_options, user_finch_options} =
+          Req.Request.get_private(request, :livebook_user_options) ||
+            {Req.Request.get_option(request, :connect_options, []),
+             Req.Request.get_option(request, :finch, [])}
+
+        request =
+          Req.Request.put_private(
+            request,
+            :livebook_user_options,
+            {user_connect_options, user_finch_options}
+          )
+
         uri = URI.parse(request.url)
 
         # We use a step, because the configuration depends on the URL,
@@ -945,9 +958,21 @@ defmodule Livebook.Utils do
         connect_options =
           uri
           |> mint_connect_options_for_uri()
-          |> Keyword.merge(Req.Request.get_option(request, :connect_options, []))
+          |> Keyword.merge(user_connect_options)
 
-        Req.Request.merge_options(request, connect_options: connect_options)
+        # Req does not allow both :connect_options and :finch, so we
+        # convert connect options to Finch pool options.
+        options = Map.put(request.options, :connect_options, connect_options)
+
+        # For IPv6 hosts, Req adds inet6 to :conn_opts, but our :conn_opts
+        # replace that value, so we add inet6 to our options too.
+        options = if (uri.host || "") =~ ":", do: Map.put(options, :inet6, true), else: options
+
+        finch_options = Keyword.merge(Req.Finch.pool_options(options), user_finch_options)
+
+        request
+        |> Req.Request.delete_option(:connect_options)
+        |> Req.Request.put_option(:finch, finch_options)
       end
     )
   end

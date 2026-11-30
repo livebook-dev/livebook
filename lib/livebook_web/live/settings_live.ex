@@ -87,7 +87,7 @@ defmodule LivebookWeb.SettingsLive do
             <h2 class="text-xl text-gray-800 font-medium pb-2 border-b border-gray-200">
               Updates
             </h2>
-            <form phx-change="save" phx-nosubmit>
+            <form phx-change="save" phx-auto-recover="ignore" phx-nosubmit>
               <.switch_field
                 name="update_check_enabled"
                 label="Show banner when a new Livebook version is available"
@@ -108,7 +108,7 @@ defmodule LivebookWeb.SettingsLive do
             <h2 class="text-xl text-gray-800 font-medium pb-2 border-b border-gray-200">
               Dev endpoints
             </h2>
-            <form phx-change="save" phx-nosubmit>
+            <form phx-change="save" phx-auto-recover="ignore" phx-nosubmit>
               <.switch_field
                 name="dev_endpoints_enabled"
                 value={@dev_endpoints_enabled}

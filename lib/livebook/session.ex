@@ -3353,7 +3353,7 @@ defmodule Livebook.Session do
   defp download_content(url, file) do
     # Given the URL has arbitrary user-specified host, we specify
     # :pool_max_idle_time, so the Finch pool terminates eventually
-    req = Req.new(pool_max_idle_time: 60_000) |> Livebook.Utils.req_attach_defaults()
+    req = Req.new(finch: [pool_max_idle_time: 60_000]) |> Livebook.Utils.req_attach_defaults()
 
     case Req.get(req, url: url, into: file) do
       {:ok, %{status: 200}} ->

@@ -24,7 +24,7 @@ config :livebook, :logger, [
      config: %{file: ~c"#{path}"},
      formatter:
        {LoggerJSON.Formatters.Basic,
-        %{metadata: [:request_id, :users, :session_mode, :code, :event]}}
+        metadata: [:request_id, :users, :session_mode, :code, :event]}
    }}
 ]
 

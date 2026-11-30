@@ -93,6 +93,7 @@ defmodule LivebookWeb.SessionLive.SaveRuntimeConfigComponent do
       :let={f}
       for={@save_config.changeset}
       as={:secret}
+      id="save-runtime-config-form"
       class="mt-4 flex flex-col"
       phx-change="validate_save_config"
       phx-submit="save_config"

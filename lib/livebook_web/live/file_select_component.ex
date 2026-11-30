@@ -227,7 +227,12 @@ defmodule LivebookWeb.FileSelectComponent do
         phx-hook="Dropzone"
         id={"#{@id}-file-select-upload-dropzone"}
       >
-        <form phx-change="file_validate" phx-drop-target={@uploads.folder.ref} phx-target={@myself}>
+        <form
+          phx-change="file_validate"
+          phx-auto-recover="ignore"
+          phx-drop-target={@uploads.folder.ref}
+          phx-target={@myself}
+        >
           <.live_file_input
             upload={@uploads.folder}
             class="hidden"

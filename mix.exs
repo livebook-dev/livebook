@@ -124,9 +124,9 @@ defmodule Livebook.MixProject do
   defp deps do
     [
       {:phoenix, "~> 1.8"},
-      {:phoenix_live_view, "~> 1.1.0"},
+      {:phoenix_live_view, "~> 1.2.0"},
       {:phoenix_html, "~> 4.0"},
-      {:phoenix_live_dashboard, "~> 0.8.4"},
+      {:phoenix_live_dashboard, "~> 0.9.0"},
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
       {:bandit, "~> 1.0"},
@@ -135,16 +135,16 @@ defmodule Livebook.MixProject do
       {:earmark_parser, "~> 1.4.44"},
       {:ecto, "~> 3.10"},
       {:phoenix_ecto, "~> 4.4"},
-      {:aws_credentials, "~> 0.3.0", runtime: false},
+      {:aws_credentials, "~> 1.1", runtime: false},
       {:mint_web_socket, "~> 1.0.0"},
-      {:protobuf, "~> 0.13.0"},
-      {:dns_cluster, "~> 0.1.2"},
+      {:protobuf, "~> 0.17.0"},
+      {:dns_cluster, "~> 0.3.0"},
       {:kubereq, "~> 0.4.0"},
       {:yaml_elixir, "~> 2.11"},
-      {:logger_json, "~> 6.1"},
-      {:req, "~> 0.5.8"},
+      {:logger_json, "~> 7.0"},
+      {:req, "~> 0.7.0"},
       {:nimble_zta, "~> 0.1.0"},
-      {:bun, "~> 1.6", runtime: Mix.env() == :dev},
+      {:bun, "~> 2.0", runtime: Mix.env() == :dev},
       # Dev tools
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:tidewave, "~> 0.5", only: :dev},
@@ -152,8 +152,8 @@ defmodule Livebook.MixProject do
       {:lazy_html, "~> 0.1.0", only: :test},
       {:bypass, "~> 2.1", only: :test},
       {:pythonx, "~> 0.4.2", only: :test},
-      {:kino, "~> 0.18.0", only: :test},
-      {:tuist_ex, "~> 0.5.0", only: :test, runtime: false},
+      {:kino, "~> 0.19.0", only: :test},
+      {:tuist_ex, "~> 0.12.0", only: :test, runtime: false},
       # Docs
       {:ex_doc, "~> 0.39", only: :dev, runtime: false}
     ]

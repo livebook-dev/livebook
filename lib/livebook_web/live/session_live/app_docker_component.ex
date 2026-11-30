@@ -171,7 +171,14 @@ defmodule LivebookWeb.SessionLive.AppDockerComponent do
         </.message_box>
       </div>
 
-      <.form :let={f} for={@changeset} as={:data} phx-change="validate" phx-target={@myself}>
+      <.form
+        :let={f}
+        for={@changeset}
+        as={:data}
+        id="app-docker-form"
+        phx-change="validate"
+        phx-target={@myself}
+      >
         <div class="flex flex-col space-y-4">
           <AppComponents.deployment_group_form_content
             hub={@hub}

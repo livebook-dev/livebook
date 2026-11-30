@@ -51,6 +51,7 @@ defmodule LivebookWeb.SessionLive.InsertImageComponent do
         for={@changeset}
         as={:data}
         phx-change="validate"
+        phx-auto-recover="ignore"
         phx-submit="save"
         phx-target={@myself}
       >

@@ -94,6 +94,7 @@ defmodule LivebookWeb.SessionLive.SecretsComponent do
         <.form
           :let={f}
           for={@changeset}
+          id="session-secret-form"
           phx-target={@myself}
           phx-change="validate"
           phx-submit="save"

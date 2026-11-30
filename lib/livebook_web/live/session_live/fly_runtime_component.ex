@@ -92,6 +92,7 @@ defmodule LivebookWeb.SessionLive.FlyRuntimeComponent do
         <form
           class="mt-1 flex flex-col gap-4"
           phx-change="set_token"
+          phx-auto-recover="ignore"
           phx-nosubmit
           phx-target={@myself}
         >
@@ -194,6 +195,7 @@ defmodule LivebookWeb.SessionLive.FlyRuntimeComponent do
       <div class="grid grid-cols-3 gap-2">
         <.text_field name="org" label="Organization" value={@org_name} readonly />
         <form
+          id="fly-runtime-app-name-form"
           phx-change="set_app_name"
           phx-nosubmit
           phx-target={@myself}
@@ -202,7 +204,7 @@ defmodule LivebookWeb.SessionLive.FlyRuntimeComponent do
         >
           <.text_field name="app_name" label="App" value={@app_name} phx-debounce="500" />
         </form>
-        <form phx-change="set_region" phx-nosubmit phx-target={@myself}>
+        <form id="fly-runtime-region-form" phx-change="set_region" phx-nosubmit phx-target={@myself}>
           <.select_field
             name="region"
             label="Region"
@@ -284,6 +286,7 @@ defmodule LivebookWeb.SessionLive.FlyRuntimeComponent do
         :let={f}
         for={@specs_changeset}
         as={:specs}
+        id="fly-runtime-specs-form"
         class="mt-4 flex flex-col gap-4"
         phx-change="validate_specs"
         phx-nosubmit
@@ -339,7 +342,12 @@ defmodule LivebookWeb.SessionLive.FlyRuntimeComponent do
       <div class="mt-4 flex flex-col gap-4">
         <div class="flex items-start gap-1">
           <div class="grow">
-            <form phx-change="set_volume_id" phx-nosubmit phx-target={@myself}>
+            <form
+              id="fly-runtime-volume-form"
+              phx-change="set_volume_id"
+              phx-nosubmit
+              phx-target={@myself}
+            >
               <.select_field
                 name="volume_id"
                 label="Volume"
@@ -399,6 +407,7 @@ defmodule LivebookWeb.SessionLive.FlyRuntimeComponent do
           :if={@volume_action[:type] == :new}
           for={@volume_action.changeset}
           as={:volume}
+          id="fly-runtime-create-volume-form"
           phx-submit="create_volume"
           phx-change="validate_volume"
           phx-target={@myself}

@@ -43,6 +43,7 @@ defmodule LivebookWeb.SessionLive.AppSettingsComponent do
       <.form
         :let={f}
         for={@changeset}
+        id="app-settings-form"
         phx-change="validate"
         phx-submit="save"
         phx-target={@myself}

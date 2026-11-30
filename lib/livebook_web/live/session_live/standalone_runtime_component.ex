@@ -61,6 +61,7 @@ defmodule LivebookWeb.SessionLive.StandaloneRuntimeComponent do
         :let={f}
         for={@changeset}
         as={:data}
+        id={"#{@id}-form"}
         phx-submit="init"
         phx-change="validate"
         phx-target={@myself}

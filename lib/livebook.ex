@@ -109,7 +109,7 @@ defmodule Livebook do
     case {log_format, log_metadata} do
       {:json, log_metadata} ->
         config :logger, :default_handler,
-          formatter: {LoggerJSON.Formatters.Basic, %{metadata: log_metadata || [:request_id]}}
+          formatter: LoggerJSON.Formatters.Basic.new(metadata: log_metadata || [:request_id])
 
       {:text, log_metadata} when not is_nil(log_metadata) ->
         config :logger, :default_formatter, metadata: log_metadata
