@@ -6,6 +6,8 @@ config :livebook, LivebookWeb.Endpoint,
   http: [port: 4002],
   server: false
 
+config :phoenix_live_view, :test_warnings, missing_form_id: :ignore
+
 # Print only warnings and errors during test.
 #
 # We configure the default handler instead of Logger on purpose,
@@ -24,7 +26,7 @@ config :livebook, :logger, [
      config: %{file: ~c"#{path}"},
      formatter:
        {LoggerJSON.Formatters.Basic,
-        %{metadata: [:request_id, :users, :session_mode, :code, :event]}}
+        metadata: [:request_id, :users, :session_mode, :code, :event]}
    }}
 ]
 

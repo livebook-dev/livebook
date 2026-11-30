@@ -19,7 +19,7 @@ defmodule LivebookWeb.FormComponents do
   attr :class, :string, default: nil
   attr :outer_prefix, :string, default: nil
 
-  attr :rest, :global, include: ~w(autocomplete readonly disabled step min max)
+  attr :rest, :global, include: ~w(autocomplete readonly disabled step min max placeholder)
 
   def text_field(assigns) do
     assigns = assigns_from_field(assigns)

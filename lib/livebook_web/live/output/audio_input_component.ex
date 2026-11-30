@@ -82,8 +82,7 @@ defmodule LivebookWeb.Output.AudioInputComponent do
           </.button>
           <.button color="gray" class="hidden" data-btn-stop>
             <span class="flex h-2 w-2 relative">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-gray-400 opacity-75">
-              </span>
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-gray-400 opacity-75"></span>
               <span class="relative inline-flex rounded-full h-2 w-2 bg-gray-500"></span>
             </span>
             <span>Stop recording</span>

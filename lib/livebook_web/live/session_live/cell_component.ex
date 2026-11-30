@@ -844,8 +844,7 @@ defmodule LivebookWeb.SessionLive.CellComponent do
         phx-hook="Timer"
         phx-update="ignore"
         data-p-start={hook_prop(DateTime.to_iso8601(@cell_view.eval.evaluation_start))}
-      >
-      </span>
+      ></span>
     </.cell_status_indicator>
     """
   end
