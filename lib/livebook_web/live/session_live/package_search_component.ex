@@ -36,7 +36,7 @@ defmodule LivebookWeb.SessionLive.PackageSearchComponent do
       <p class="text-gray-700">
         Find external packages for your notebook
       </p>
-      <form phx-submit="submit" phx-change="search" phx-target={@myself}>
+      <form id="package-search-form" phx-submit="submit" phx-change="search" phx-target={@myself}>
         <.text_field
           name="search"
           value={@search}

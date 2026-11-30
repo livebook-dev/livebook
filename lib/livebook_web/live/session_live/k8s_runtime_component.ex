@@ -117,6 +117,7 @@ defmodule LivebookWeb.SessionLive.K8sRuntimeComponent do
 
         <form
           :if={@context_options != []}
+          id="k8s-runtime-context-form"
           phx-change="set_context"
           phx-nosubmit
           phx-target={@myself}
@@ -129,6 +130,7 @@ defmodule LivebookWeb.SessionLive.K8sRuntimeComponent do
 
         <form
           :if={@cluster_check.status == :ok}
+          id="k8s-runtime-namespace-form"
           phx-change="set_namespace"
           phx-nosubmit
           phx-target={@myself}
@@ -164,6 +166,7 @@ defmodule LivebookWeb.SessionLive.K8sRuntimeComponent do
           </div>
           <form
             :if={@cluster_check.status == :ok}
+            id="k8s-runtime-docker-tag-form"
             phx-change="set_docker_tag"
             phx-nosubmit
             phx-target={@myself}
@@ -179,6 +182,7 @@ defmodule LivebookWeb.SessionLive.K8sRuntimeComponent do
           </form>
           <form
             :if={@cluster_check.status == :ok}
+            id="k8s-runtime-pod-template-form"
             phx-change="set_pod_template"
             phx-nosubmit
             phx-target={@myself}
@@ -260,7 +264,13 @@ defmodule LivebookWeb.SessionLive.K8sRuntimeComponent do
 
       <div class="mt-4 flex flex-col">
         <div class="flex items-start gap-1">
-          <form phx-change="set_pvc_name" phx-nosubmit phx-target={@myself} class="grow">
+          <form
+            id="k8s-runtime-pvc-form"
+            phx-change="set_pvc_name"
+            phx-nosubmit
+            phx-target={@myself}
+            class="grow"
+          >
             <.select_field
               :if={@rbac.permissions.list_pvc}
               value={@pvc_name}
@@ -334,6 +344,7 @@ defmodule LivebookWeb.SessionLive.K8sRuntimeComponent do
           :if={@pvc_action[:type] == :new}
           for={@pvc_action.changeset}
           as={:pvc}
+          id="k8s-runtime-create-pvc-form"
           phx-submit="create_pvc"
           phx-change="validate_pvc"
           phx-target={@myself}

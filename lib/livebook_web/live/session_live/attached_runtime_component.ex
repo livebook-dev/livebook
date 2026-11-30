@@ -70,6 +70,7 @@ defmodule LivebookWeb.SessionLive.AttachedRuntimeComponent do
         :let={f}
         for={@changeset}
         as={:data}
+        id="attached-runtime-form"
         phx-submit="init"
         phx-change="validate"
         phx-target={@myself}

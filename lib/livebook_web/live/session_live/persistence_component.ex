@@ -97,6 +97,7 @@ defmodule LivebookWeb.SessionLive.PersistenceComponent do
           </div>
         </div>
         <form
+          id="persistence-options-form"
           phx-change="set_options"
           phx-target={@myself}
           phx-nosubmit

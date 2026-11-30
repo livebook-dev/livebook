@@ -97,7 +97,7 @@ defmodule LivebookWeb.Output.AudioInputComponent do
           </.button>
         </div>
       </div>
-      <form phx-change="validate" class="hidden" phx-target={@myself}>
+      <form phx-change="validate" phx-auto-recover="ignore" class="hidden" phx-target={@myself}>
         <.live_file_input upload={@uploads.file} />
       </form>
       <div

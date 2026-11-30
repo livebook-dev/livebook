@@ -57,7 +57,14 @@ defmodule LivebookWeb.Hub.Teams.DeploymentGroupAgentComponent do
         </.message_box>
       </div>
 
-      <.form :let={f} for={@changeset} as={:data} phx-change="validate" phx-target={@myself}>
+      <.form
+        :let={f}
+        for={@changeset}
+        as={:data}
+        id="agent-docker-tag-form"
+        phx-change="validate"
+        phx-target={@myself}
+      >
         <.radio_field
           label="Base Docker image"
           field={f[:docker_tag]}
@@ -70,6 +77,7 @@ defmodule LivebookWeb.Hub.Teams.DeploymentGroupAgentComponent do
         :if={match?([_, _ | _], @deployment_group.agent_keys)}
         for={%{"id" => @agent_key_id}}
         as={:agent_key}
+        id="select-agent-key-form"
         phx-change="select_agent_key"
         phx-target={@myself}
       >

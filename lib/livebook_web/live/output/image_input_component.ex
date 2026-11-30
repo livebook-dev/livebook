@@ -109,7 +109,7 @@ defmodule LivebookWeb.Output.ImageInputComponent do
           </.button>
         </div>
       </div>
-      <form phx-change="validate" class="hidden" phx-target={@myself}>
+      <form phx-change="validate" phx-auto-recover="ignore" class="hidden" phx-target={@myself}>
         <.live_file_input upload={@uploads.file} />
       </form>
       <div :for={entry <- @uploads.file.entries} class="delay-200 flex flex-col gap-1">

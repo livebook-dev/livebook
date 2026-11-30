@@ -44,6 +44,7 @@ defmodule LivebookWeb.OpenLive.UrlComponent do
         :let={f}
         for={@changeset}
         as={:data}
+        id="import-url-form"
         phx-submit="import"
         phx-change="validate"
         phx-target={@myself}

@@ -6,8 +6,6 @@ config :livebook, LivebookWeb.Endpoint,
   http: [port: 4002],
   server: false
 
-config :phoenix_live_view, :test_warnings, missing_form_id: :ignore
-
 # Print only warnings and errors during test.
 #
 # We configure the default handler instead of Logger on purpose,
