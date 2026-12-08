@@ -34,11 +34,12 @@
     "@replit/codemirror-vscode-keymap": "^6.0.2",
     "codemirror-lang-elixir": "^4.0.0",
     "crypto-js": "^4.0.0",
+    "dompurify": "^3.4.15",
     "hast-util-to-text": "^4.0.0",
     "hyperlist": "^1.0.0",
     "katex": "^0.16.28",
-    "mermaid": "^11.17.2",
     "morphdom": "^2.6.1",
+    "pele": "1.13.0",
     "phoenix": "file:../deps/phoenix",
     "phoenix_html": "file:../deps/phoenix_html",
     "phoenix_live_view": "file:../deps/phoenix_live_view",
@@ -65,6 +66,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.2.1",
     "autoprefixer": "^10.2.0",
+    "jsdom": "^26.1.0",
     "prettier": "^3.0.3",
     "vite": "^7.3.1",
     "vitest": "^4.0.18"

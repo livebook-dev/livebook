@@ -144,6 +144,32 @@
   @apply my-8;
 }
 
+.mermaid {
+  --pele-bg: white;
+  --pele-fg: var(--color-gray-800);
+  --pele-line: var(--color-gray-600);
+  --pele-muted: var(--color-gray-500);
+  --pele-surface: var(--color-gray-50);
+  --pele-surface-alt: var(--color-gray-100);
+  --pele-border: var(--color-gray-400);
+  --pele-accent: var(--color-blue-600);
+  --pele-font: var(--font-sans);
+  --pele-font-mono: var(--font-mono);
+}
+
+.cm-markdown .mermaid {
+  --pele-bg: var(--color-bg-editor);
+  --pele-fg: var(--color-text-editor);
+  --pele-line: var(--color-text-editor);
+  --pele-surface: var(--color-bg-editor-lighter);
+  --pele-surface-alt: var(--color-border-editor);
+}
+
+body[data-editor-theme="default"] .cm-markdown .mermaid {
+  --pele-muted: var(--color-gray-400);
+  --pele-accent: var(--color-blue-400);
+}
+
 /* Overrides for user-entered markdown */
 
 [data-el-cell][data-type="markdown"] .markdown h1,
