@@ -144,6 +144,36 @@
   @apply my-8;
 }
 
+.mermaid {
+  --pele-bg: white;
+  --pele-fg: theme("colors.gray.800");
+  --pele-line: theme("colors.gray.600");
+  --pele-muted: theme("colors.gray.500");
+  --pele-surface: theme("colors.gray.50");
+  --pele-surface-alt: theme("colors.gray.100");
+  --pele-border: theme("colors.gray.400");
+  --pele-accent: theme("colors.blue.600");
+  --pele-font: theme("fontFamily.sans");
+  --pele-font-mono: theme("fontFamily.mono");
+}
+
+.cm-markdown .mermaid {
+  --pele-bg: #fafafa;
+  --pele-fg: #383a41;
+  --pele-line: var(--pele-fg);
+  --pele-surface: #ebebec;
+  --pele-surface-alt: #dfdfe0;
+}
+
+body[data-editor-theme="default"] .cm-markdown .mermaid {
+  --pele-bg: #282c34;
+  --pele-fg: #c4cad6;
+  --pele-surface: #2f343e;
+  --pele-surface-alt: #363c46;
+  --pele-muted: theme("colors.gray.400");
+  --pele-accent: theme("colors.blue.400");
+}
+
 /* Overrides for user-entered markdown */
 
 [data-el-cell][data-type="markdown"] .markdown h1,
