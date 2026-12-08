@@ -1,4 +1,4 @@
-import { md5Base64 } from "../../lib/utils";
+import { escapeHtml, md5Base64 } from "../../lib/utils";
 import CacheLRU from "../../lib/cache_lru";
 
 let idCount = 0;
@@ -34,7 +34,7 @@ export function renderMermaid(definition, options) {
         return svg;
       })
       .catch((error) => {
-        return `<div class="error-box whitespace-pre-wrap"><span class="font-semibold">Mermaid</span>\n${error.message}</div>`;
+        return `<div class="error-box whitespace-pre-wrap"><span class="font-semibold">Mermaid</span>\n${escapeHtml(error.message)}</div>`;
       });
   });
 }
