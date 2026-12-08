@@ -11,11 +11,25 @@ defmodule LivebookWeb.SessionController do
          {:ok, file_entry} <- fetch_file_entry(session, name),
          true <- file_entry.type == :attachment do
       file = FileSystem.File.resolve(session.files_dir, file_entry.name)
-      serve_static(conn, file)
+
+      conn
+      |> put_attachment_csp()
+      |> serve_static(file)
     else
       _ ->
         send_resp(conn, 404, "Not found")
     end
+  end
+
+  defp put_attachment_csp(conn) do
+    # When opened directly, an HTML or SVG attachment can run scripts on the Livebook origin.
+    # Block those scripts while allowing images to display. Audio and video opened in a tab
+    # need same-origin access for playback.
+    policy =
+      "sandbox allow-same-origin; default-src 'none'; img-src 'self' data:; " <>
+        "media-src 'self'; style-src 'unsafe-inline';"
+
+    update_resp_header(conn, "content-security-policy", policy, &(policy <> " " <> &1))
   end
 
   defp fetch_file_entry(session, name) do
