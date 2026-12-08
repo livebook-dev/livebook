@@ -30,6 +30,35 @@ defmodule LivebookWeb.SessionControllerTest do
       Session.close(session.pid)
     end
 
+    test "sandboxes attachments, including cached responses", %{conn: conn} do
+      {:ok, session} = Sessions.create_session()
+      file = FileSystem.File.resolve(session.files_dir, "report.html")
+      :ok = FileSystem.File.write(file, "<p>Report</p>")
+      Session.add_file_entries(session.pid, [%{type: :attachment, name: "report.html"}])
+
+      path = ~p"/sessions/#{session.id}/files/report.html"
+      response = get(conn, path)
+      assert response.status == 200
+      assert get_resp_header(response, "content-type") == ["text/html"]
+      assert get_resp_header(response, "x-content-type-options") == ["nosniff"]
+
+      [policy] = get_resp_header(response, "content-security-policy")
+      directives = String.split(policy, ~r/\s*;\s*/, trim: true)
+      assert "sandbox allow-same-origin" in directives
+      assert "default-src 'none'" in directives
+      assert "img-src 'self' data:" in directives
+      assert "media-src 'self'" in directives
+      assert "style-src 'unsafe-inline'" in directives
+
+      # The browser must also apply the sandbox to its cached copy after a 304.
+      [etag] = get_resp_header(response, "etag")
+      cached = conn |> put_req_header("if-none-match", etag) |> get(path)
+      assert cached.status == 304
+      assert get_resp_header(cached, "content-security-policy") == [policy]
+
+      Session.close(session.pid)
+    end
+
     test "returns not found when file entry with this name does not exist", %{conn: conn} do
       {:ok, session} = Sessions.create_session()
       :ok = FileSystem.File.resolve(session.files_dir, "test.jpg") |> FileSystem.File.write("")
