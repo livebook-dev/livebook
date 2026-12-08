@@ -18,7 +18,6 @@ import { toText } from "hast-util-to-text";
 import { removePosition } from "unist-util-remove-position";
 
 import { highlight } from "../hooks/cell_editor/live_editor/highlight";
-import { renderMermaid } from "./markdown/mermaid";
 import { escapeHtml } from "../lib/utils";
 
 /**
@@ -33,7 +32,6 @@ class Markdown {
       defaultCodeLanguage = null,
       emptyText = "",
       allowedUriSchemes = [],
-      useDarkTheme = false,
     } = {},
   ) {
     this.container = container;
@@ -42,7 +40,6 @@ class Markdown {
     this.defaultCodeLanguage = defaultCodeLanguage;
     this.emptyText = emptyText;
     this.allowedUriSchemes = allowedUriSchemes;
-    this.useDarkTheme = useDarkTheme;
     this.renderId = 0;
 
     this.render();
@@ -91,16 +88,9 @@ class Markdown {
         .use(rehypeExpandUrls, { baseUrl: this.baseUrl })
         .use(rehypeSanitize, sanitizeSchema(this.allowedUriSchemes))
         .use(rehypeKatex)
-        .use(rehypeMermaid, { useDarkTheme: this.useDarkTheme })
+        .use(rehypeMermaid)
         .use(rehypeExternalLinks, { baseUrl: this.baseUrl })
-        .use(rehypeStringify, {
-          // Mermaid allows HTML tags, such as <br /> in diagram labels.
-          // We parse the SVG earlier, then stringify it, closeEmptyElements
-          // makes sure we emit <br /> as a self-closing tag, rather than
-          // <br></br> (which the browser would interpret as two breaks).
-          // See https://github.com/syntax-tree/hast-util-to-html/blob/9d7a2f7d63ec2d11b3ae5a5e4201181fdeedf6ea/lib/handle/element.js#L66-L69
-          closeEmptyElements: true,
-        })
+        .use(rehypeStringify)
         .process(this.content)
         .then((file) => String(file))
         .catch((error) => {
@@ -228,31 +218,37 @@ function remarkPrepareMermaid(options) {
   };
 }
 
-function rehypeMermaid(options) {
-  return (ast) => {
-    const promises = [];
-
+function rehypeMermaid() {
+  return async (ast) => {
+    const diagrams = [];
     visit(ast, "element", (element) => {
-      const classes =
-        element.properties && Array.isArray(element.properties.className)
-          ? element.properties.className
-          : [];
-
-      if (classes.includes("mermaid")) {
-        function updateNode(html) {
-          const ast = parseHtml.parse(html);
-          removePosition(ast, true);
-          element.children = ast.children;
-        }
-
-        const value = toText(element, { whitespace: "pre" });
-        const theme = options.useDarkTheme ? "dark" : "default";
-        const promise = renderMermaid(value, { theme }).then(updateNode);
-        promises.push(promise);
+      if (element.properties.className?.includes("mermaid")) {
+        diagrams.push(element);
       }
     });
+    if (diagrams.length === 0) return;
 
-    return Promise.all(promises).then(() => null);
+    const [{ render }, { default: DOMPurify }] = await Promise.all([
+      import("pele"),
+      import("dompurify"),
+    ]);
+    for (const diagram of diagrams) {
+      const definition = toText(diagram, { whitespace: "pre" });
+      let html;
+      try {
+        const { svg } = render(definition, { images: false, links: false });
+        html = DOMPurify.sanitize(svg, {
+          USE_PROFILES: { svg: true },
+          ADD_ATTR: ["role"],
+        });
+      } catch (error) {
+        html = `<div class="error-box whitespace-pre-wrap"><span class="font-semibold">Mermaid</span>\n${escapeHtml(error.message)}</div>`;
+      }
+
+      const fragment = parseHtml.parse(html);
+      removePosition(fragment, true);
+      diagram.children = fragment.children;
+    }
   };
 }
 
