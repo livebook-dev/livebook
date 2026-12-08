@@ -2,7 +2,7 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## [Unreleased](https://github.com/livebook-dev/livebook/tree/v0.18)
+## [v0.18.8](https://github.com/livebook-dev/livebook/tree/v0.18.8) (2026-12-08)
 
 ### Changed
 
