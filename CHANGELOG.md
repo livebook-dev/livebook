@@ -2,6 +2,17 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [Unreleased](https://github.com/livebook-dev/livebook/tree/v0.18)
+
+### Changed
+
+* Switched from Mermaid to Pele to render diagrams in Markdown cells. Diagrams may look slightly different.
+
+### Fixed
+
+* Prevented HTML and SVG attachments from running scripts in the user's Livebook session when opened directly (CVE-2026-141258, GHSA-wf7x-6vrg-w474)
+* Escaped HTML in Mermaid error messages to prevent a malicious diagram from running notebook code when the notebook opens (CVE-2026-144496, GHSA-gwvv-j7xr-w6f7)
+
 ## [v0.18.7](https://github.com/livebook-dev/livebook/tree/v0.18.7) (2026-08-05)
 
 ### Fixed
