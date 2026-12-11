@@ -333,6 +333,23 @@ defmodule LivebookWeb.SessionControllerTest do
   describe "show_cached_asset" do
     @describetag authentication: %{mode: :password, secret: "grumpycat"}
 
+    test "sandboxes HTML assets served on the Livebook origin", %{conn: conn} do
+      hash = "test-" <> Livebook.Utils.random_id()
+      {:ok, path} = Session.local_asset_path(hash, "report.html")
+      File.mkdir_p!(Path.dirname(path))
+      File.write!(path, "<p>Report</p>")
+
+      node_id = Livebook.Utils.node_id()
+      conn = get(conn, ~p"/public/sessions/node/#{node_id}/assets/#{hash}/report.html")
+
+      assert conn.status == 200
+      assert get_resp_header(conn, "content-type") == ["text/html"]
+      [policy] = get_resp_header(conn, "content-security-policy")
+      directives = String.split(policy, ~r/\s*;\s*/, trim: true)
+      assert "sandbox allow-same-origin" in directives
+      assert "default-src 'none'" in directives
+    end
+
     test "returns not found when no matching assets are in the cache", %{conn: conn} do
       %{notebook: _notebook, hash: hash} = notebook_with_js_output()
 
