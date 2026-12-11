@@ -22,7 +22,7 @@ defmodule LivebookWeb.SessionController do
   end
 
   defp put_attachment_csp(conn) do
-    # When opened directly, an HTML or SVG attachment can run scripts on the Livebook origin.
+    # When opened as a document, an HTML or SVG file can run scripts on the Livebook origin.
     # Block those scripts while allowing images to display. Audio and video opened in a tab
     # need same-origin access for playback.
     policy =
@@ -180,6 +180,7 @@ defmodule LivebookWeb.SessionController do
     case result do
       {:ok, local_asset_path, conn} ->
         conn
+        |> put_attachment_csp()
         |> put_content_type(asset_path)
         |> cache_permanently()
         |> send_file(200, local_asset_path)
