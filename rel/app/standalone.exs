@@ -55,6 +55,14 @@ defmodule Standalone do
       File.rm_rf!(dir)
     end
 
+    # Keep headers in src, since some packages include them,
+    # such as compiler/src/core_parse.hrl
+    for source <- Path.wildcard("#{otp_lib_dir}/*/src/*.hrl") do
+      destination = Path.join(release_lib_dir, Path.relative_to(source, otp_lib_dir))
+      File.mkdir_p!(Path.dirname(destination))
+      File.cp!(source, destination)
+    end
+
     # 3. copy boot files
     release_bin_dir = Path.join(vendor_otp_dir, "bin")
     File.mkdir!(release_bin_dir)
