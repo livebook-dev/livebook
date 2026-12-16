@@ -2,6 +2,12 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [v0.19.13](https://github.com/livebook-dev/livebook/tree/v0.19.13) (2026-12-16)
+
+### Fixed
+
+* Prevented widget assets from running scripts on the Livebook origin after notebook code evaluation (CVE-2026-151203, GHSA-qqgq-jfp9-737j)
+
 ## [v0.19.12](https://github.com/livebook-dev/livebook/tree/v0.19.12) (2026-12-08)
 
 ### Changed
