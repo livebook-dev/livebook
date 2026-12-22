@@ -124,5 +124,29 @@ defmodule LivebookWeb.AuthPlugTest do
     end
   end
 
+  describe "custom password validation" do
+    @describetag authentication: %{
+                   mode: :password,
+                   validator: {String, :starts_with?, ["valid-"]}
+                 }
+
+    test "rejects an invalid password without authenticating the session", %{conn: conn} do
+      conn = post(conn, ~p"/authenticate", password: "wrong")
+      assert html_response(conn, 200) =~ "password is invalid"
+
+      conn = get(conn, ~p"/")
+      assert redirected_to(conn) in unauthenticated_homes()
+    end
+
+    test "persists a successful login without storing the submitted password", %{conn: conn} do
+      conn = post(conn, ~p"/authenticate", password: "valid-password")
+      assert redirected_to(conn) == ~p"/"
+      refute get_session(conn, "80:password")
+
+      conn = get(conn, ~p"/")
+      assert html_response(conn, 200) =~ "New notebook"
+    end
+  end
+
   defp unauthenticated_homes(), do: [~p"/authenticate", ~p"/apps"]
 end
