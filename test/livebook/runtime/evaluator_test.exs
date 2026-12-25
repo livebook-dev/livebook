@@ -1455,6 +1455,36 @@ defmodule Livebook.Runtime.EvaluatorTest do
       assert message =~ "compile forms error"
     end
 
+    test "tracks modules used in erlang code", %{
+      evaluator: evaluator
+    } do
+      code = """
+      lists:reverse([1, 2]).
+      """
+
+      Evaluator.evaluate_code(evaluator, :erlang, code, :code_1, [])
+
+      assert_receive {:runtime_evaluation_response, :code_1, terminal_text(_), metadata}
+      assert {:module, :lists} in metadata.identifiers_used
+    end
+
+    test "tracks modules used in erlang modules", %{
+      evaluator: evaluator
+    } do
+      code = """
+      -module(tryme).
+
+      -export([go/0]).
+
+      go() -> lists:reverse([1, 2]).
+      """
+
+      Evaluator.evaluate_code(evaluator, :erlang, code, :code_1, [])
+
+      assert_receive {:runtime_evaluation_response, :code_1, terminal_text(_), metadata}
+      assert {:module, :lists} in metadata.identifiers_used
+    end
+
     test "mixed erlang/elixir bindings", %{evaluator: evaluator} do
       Evaluator.evaluate_code(evaluator, :elixir, "x = 1", :code_1, [])
       Evaluator.evaluate_code(evaluator, :erlang, "Y = X.", :code_2, [:code_1])

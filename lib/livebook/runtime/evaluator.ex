@@ -733,14 +733,24 @@ defmodule Livebook.Runtime.Evaluator do
 
   defp eval_erlang(code, binding, env, tmp_dir) do
     case :erl_scan.string(String.to_charlist(code), {1, 1}, [:text]) do
-      {:ok, [{:-, _}, {:atom, _, :module} | _], _} ->
+      {:ok, [{:-, _}, {:atom, _, :module} | _] = tokens, _} ->
+        trace_erlang_modules_used(tokens, env)
         eval_erlang_module(code, binding, env, tmp_dir)
 
       {:ok, tokens, _} ->
+        trace_erlang_modules_used(tokens, env)
         eval_erlang_statements(code, tokens, binding, env)
 
       {:error, {location, module, description}, _end_loc} ->
         process_erlang_error(env, code, location, module, description)
+    end
+  end
+
+  # Simple heuristic: an atom followed by a colon is a module.
+  # This does not detect modules in variables or macros.
+  defp trace_erlang_modules_used(tokens, env) do
+    for [{:atom, _, module}, {:":", _}] <- Enum.chunk_every(tokens, 2, 1, :discard) do
+      Evaluator.Tracer.trace({:remote_function, [], module, nil, nil}, env)
     end
   end
 
