@@ -380,7 +380,8 @@ defmodule Livebook.LiveMarkdown.MarkdownHelpers do
   end
 
   defp render_ordered_list(content, attrs) do
-    # The attribute can also come from the user, as in {: start="x"}
+    # The user can specify an invalid start value, as in {: start="x"},
+    # so we use a non-raising parse with a fallback to 1.
     start =
       case Integer.parse(get_attr(attrs, "start", "1")) do
         {start, ""} when start >= 0 -> start
