@@ -343,6 +343,33 @@ defmodule Livebook.LiveMarkdown.MarkdownHelpersTest do
       assert markdown == reformat(markdown)
     end
 
+    test "ordered list continued after a code block" do
+      markdown = """
+      1. Olafur Arnalds
+      2. Hans Zimmer
+
+      ```elixir
+      Enum.to_list(1..10)
+      ```
+
+      3. Philip Glass
+      4. Max Richter\
+      """
+
+      assert markdown == reformat(markdown)
+    end
+
+    test "properly indents list items when the list starts with a double digit number" do
+      markdown = """
+      10. Olafur Arnalds
+          * Particles
+          * Doria
+      11. Hans Zimmer\
+      """
+
+      assert markdown == reformat(markdown)
+    end
+
     test "surprise ordered list" do
       markdown = "1986\\. What a great season."
 
