@@ -1452,7 +1452,91 @@ defmodule Livebook.Runtime.EvaluatorTest do
 
       assert_receive {:runtime_evaluation_response, :code_1, error(message), metadata()}
 
-      assert message =~ "compile forms error"
+      assert message =~ "nofile:6: function go/0 already defined"
+    end
+
+    test "returns code markers for erlang-module errors", %{evaluator: evaluator} do
+      code = """
+      -module(tryme).
+      -export([go/0]).
+
+      go() -> X.
+      """
+
+      Evaluator.evaluate_code(evaluator, :erlang, code, :code_1, [])
+
+      assert_receive {:runtime_evaluation_response, :code_1, error(_),
+                      %{
+                        code_markers: [
+                          %{
+                            line: 4,
+                            description: description,
+                            severity: :error
+                          }
+                        ]
+                      }}
+
+      assert description =~ "unbound"
+    end
+
+    test "returns code markers for erlang-module warnings", %{evaluator: evaluator} do
+      code = """
+      -module(tryme).
+      -export([go/0]).
+
+      go() -> X = 1, ok.
+      """
+
+      Evaluator.evaluate_code(evaluator, :erlang, code, :code_1, [])
+
+      assert_receive {:runtime_evaluation_response, :code_1, terminal_text(_),
+                      %{
+                        code_markers: [
+                          %{
+                            line: 4,
+                            description: description,
+                            severity: :warning
+                          }
+                        ]
+                      }}
+
+      assert description =~ "unused"
+    end
+
+    test "ignore erlang-module errors without a line", %{evaluator: evaluator} do
+      code = """
+      -module(tryme).
+      -compile({parse_transform, nope}).
+
+      go() -> ok.
+      """
+
+      Evaluator.evaluate_code(evaluator, :erlang, code, :code_1, [])
+
+      assert_receive {:runtime_evaluation_response, :code_1, error(message), %{code_markers: []}}
+      assert message =~ "nofile: undefined parse transform"
+    end
+
+    test "ignores erlang-module errors from included files", %{
+      evaluator: evaluator,
+      tmp_dir: tmp_dir
+    } do
+      header = Path.join(tmp_dir, "bad.hrl")
+
+      File.write(header, "\n\n-record(user, {name, name}).\n")
+
+      code = """
+      -module(tryme).
+      -include("#{header}").
+      -export([go/0]).
+
+      go() -> ok.
+      """
+
+      Evaluator.evaluate_code(evaluator, :erlang, code, :code_1, [])
+
+      assert_receive {:runtime_evaluation_response, :code_1, error(message), %{code_markers: []}}
+      assert message =~ "bad.hrl:3:"
     end
 
     test "mixed erlang/elixir bindings", %{evaluator: evaluator} do
