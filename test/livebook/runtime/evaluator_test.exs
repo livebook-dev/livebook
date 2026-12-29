@@ -1521,6 +1521,23 @@ defmodule Livebook.Runtime.EvaluatorTest do
       refute {:module, :calendar} in metadata.identifiers_used
     end
 
+    test "ignores custom erlang attributes when tracking modules", %{
+      evaluator: evaluator
+    } do
+      code = """
+      -module(tryme).
+      -export([go/0]).
+
+      -example([a | b]).
+
+      go() -> lists:reverse([1, 2]).
+      """
+
+      Evaluator.evaluate_code(evaluator, :erlang, code, :code_1, [])
+
+      assert_receive {:runtime_evaluation_response, :code_1, terminal_text(_), metadata}
+      assert {:module, :lists} in metadata.identifiers_used
+    end
 
     test "mixed erlang/elixir bindings", %{evaluator: evaluator} do
       Evaluator.evaluate_code(evaluator, :elixir, "x = 1", :code_1, [])

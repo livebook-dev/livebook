@@ -744,22 +744,27 @@ defmodule Livebook.Runtime.Evaluator do
     end
   end
 
-  defp trace_erlang_modules_used(forms, env) do
-    Enum.each(forms, fn form ->
-      :erl_syntax_lib.fold(
-        fn
-          {:call, _, {:remote, _, {:atom, _, module}, {:atom, _, name}}, args}, acc ->
-            Evaluator.Tracer.trace({:remote_function, [], module, name, length(args)}, env)
-            acc
-
-          _node, acc ->
-            acc
-        end,
-        :ok,
-        form
-      )
-    end)
+  defp trace_erlang_modules_used(
+         {:call, _, {:remote, _, {:atom, _, module}, {:atom, _, name}}, args},
+         env
+       ) do
+    Evaluator.Tracer.trace({:remote_function, [], module, name, length(args)}, env)
+    trace_erlang_modules_used(args, env)
   end
+
+  defp trace_erlang_modules_used({:attribute, _, name, _}, _env)
+       when name != :record,
+       do: :ok
+
+  defp trace_erlang_modules_used(node, env) when is_tuple(node) do
+    trace_erlang_modules_used(Tuple.to_list(node), env)
+  end
+
+  defp trace_erlang_modules_used(nodes, env) when is_list(nodes) do
+    Enum.each(nodes, &trace_erlang_modules_used(&1, env))
+  end
+
+  defp trace_erlang_modules_used(_node, _env), do: :ok
 
   # Explain to user: without tmp_dir to write files, they cannot compile erlang-modules
   defp eval_erlang_module(_code, _binding, _env, nil) do
