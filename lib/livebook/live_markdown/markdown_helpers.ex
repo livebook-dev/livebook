@@ -196,8 +196,8 @@ defmodule Livebook.LiveMarkdown.MarkdownHelpers do
     |> build_md(ast)
   end
 
-  defp build_md(iodata, [{"ol", _, content, %{}} | ast]) do
-    render_ordered_list(content)
+  defp build_md(iodata, [{"ol", attrs, content, %{}} | ast]) do
+    render_ordered_list(content, attrs)
     |> append_block(iodata)
     |> build_md(ast)
   end
@@ -379,9 +379,17 @@ defmodule Livebook.LiveMarkdown.MarkdownHelpers do
     render_list(content, marker_fun, indent_fun)
   end
 
-  defp render_ordered_list(content) do
-    marker_fun = fn index -> "#{index + 1}. " end
-    indent_fun = fn index -> number_of_digits(index + 1) + 2 end
+  defp render_ordered_list(content, attrs) do
+    # The user can specify an invalid start value, as in {: start="x"},
+    # so we use a non-raising parse with a fallback to 1.
+    start =
+      case Integer.parse(get_attr(attrs, "start", "1")) do
+        {start, ""} when start >= 0 -> start
+        _other -> 1
+      end
+
+    marker_fun = fn index -> "#{start + index}. " end
+    indent_fun = fn index -> number_of_digits(start + index) + 2 end
     render_list(content, marker_fun, indent_fun)
   end
 

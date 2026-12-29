@@ -759,8 +759,8 @@ defmodule Livebook.Runtime.Evaluator do
     try do
       {:ok, forms} = :epp.parse_file(filename, source_name: String.to_charlist(env.file))
 
-      case :compile.forms(forms, [:debug_info]) do
-        {:ok, module, binary} ->
+      case :compile.forms(forms, [:debug_info, :return]) do
+        {:ok, module, binary, warnings} ->
           trace_erlang_modules_used(forms, env)
 
           file =
@@ -779,11 +779,12 @@ defmodule Livebook.Runtime.Evaluator do
             %{env | module: module, versioned_vars: %{}}
           )
 
-          {{:ok, {:ok, module}, binding, env}, []}
+          {{:ok, {:ok, module}, binding, env}, erlang_code_markers(warnings, :warning, env)}
 
-        # TODO: deal with errors and reports as diagnostics
-        :error ->
-          {{:error, :error, "compile forms error", []}, []}
+        {:error, errors, warnings} ->
+          {{:error, :error, erlang_compile_error(errors, env), []},
+           erlang_code_markers(errors, :error, env) ++
+             erlang_code_markers(warnings, :warning, env)}
       end
     catch
       kind, error ->
@@ -792,6 +793,34 @@ defmodule Livebook.Runtime.Evaluator do
     after
       # Clean up after ourselves.
       _ = File.rm(filename)
+    end
+  end
+
+  defp erlang_compile_error([{_file, [{:none, module, description} | _]} | _], env) do
+    %CompileError{
+      file: env.file,
+      description: "#{module.format_error(description)}"
+    }
+  end
+
+  defp erlang_compile_error([{file, [{location, module, description} | _]} | _], _env) do
+    %CompileError{
+      file: "#{file}",
+      line: :erl_anno.line(location),
+      description: "#{module.format_error(description)}"
+    }
+  end
+
+  defp erlang_code_markers(diagnostics, severity, env) do
+    for {file, file_errors} <- diagnostics,
+        List.to_string(file) == env.file,
+        {location, module, description} <- file_errors,
+        location != :none do
+      %{
+        line: :erl_anno.line(location),
+        severity: severity,
+        description: "#{module}: #{module.format_error(description)}"
+      }
     end
   end
 
