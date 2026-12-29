@@ -815,21 +815,13 @@ defmodule Livebook.Runtime.EvaluatorTest do
   end
 
   describe "evaluate_code/6 identifier tracking" do
-    defp eval(code, evaluator, eval_idx) do
-      ref = eval_idx
-      parent_refs = Enum.to_list((eval_idx - 1)..0//-1)
-      Evaluator.evaluate_code(evaluator, :elixir, code, ref, parent_refs)
-      assert_receive {:runtime_evaluation_response, ^ref, _output, metadata}
-      %{used: metadata.identifiers_used, defined: metadata.identifiers_defined}
-    end
-
     test "variables", %{evaluator: evaluator} do
       identifiers =
         """
         x = 1
         y = 1
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert %{
                {:variable, {:x, nil}} => _,
@@ -840,7 +832,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         x
         """
-        |> eval(evaluator, 1)
+        |> eval_identifiers(evaluator, 1)
 
       assert {:variable, {:x, nil}} in identifiers.used
       assert {:variable, {:y, nil}} not in identifiers.used
@@ -851,7 +843,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         var!(x, :context) = 1
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert %{{:variable, {:x, :context}} => _} = identifiers.defined
 
@@ -859,7 +851,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         var!(x, :context)
         """
-        |> eval(evaluator, 1)
+        |> eval_identifiers(evaluator, 1)
 
       assert {:variable, {:x, :context}} in identifiers.used
     end
@@ -871,7 +863,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         y = 1
         z = 1
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert %{
                {:variable, {:x, nil}} => _,
@@ -887,7 +879,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
 
         y
         """
-        |> eval(evaluator, 1)
+        |> eval_identifiers(evaluator, 1)
 
       assert {:variable, {:x, nil}} in identifiers.used
       assert {:variable, {:y, nil}} in identifiers.used
@@ -901,7 +893,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
           def fun(), do: 1
         end
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert {:alias, :"Elixir.Livebook.Runtime.EvaluatorTest.Identifiers.ModuleDefinition"} in identifiers.used
 
@@ -916,7 +908,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
           def fun(), do: 1
         end
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert %{
                {:module, :"Elixir.Livebook.Runtime.EvaluatorTest.Identifiers.ModuleDefinition"} =>
@@ -929,7 +921,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
           def fun(), do: 2
         end
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert %{
                {:module, :"Elixir.Livebook.Runtime.EvaluatorTest.Identifiers.ModuleDefinition"} =>
@@ -944,7 +936,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         Enum.uniq([1, 2])
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert {:module, :"Elixir.Enum"} in identifiers.used
     end
@@ -954,7 +946,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         alias Map, as: M
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert {:alias, :"Elixir.Map"} in identifiers.used
 
@@ -964,7 +956,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         M.new()
         """
-        |> eval(evaluator, 1)
+        |> eval_identifiers(evaluator, 1)
 
       assert {:alias, :"Elixir.M"} in identifiers.used
       assert {:module, :"Elixir.Map"} in identifiers.used
@@ -975,7 +967,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         require Integer
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert {:alias, :"Elixir.Integer"} in identifiers.used
 
@@ -985,7 +977,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         Integer.is_even(2)
         """
-        |> eval(evaluator, 1)
+        |> eval_identifiers(evaluator, 1)
 
       assert {:alias, :"Elixir.Integer"} in identifiers.used
       assert {:require, :"Elixir.Integer"} in identifiers.used
@@ -997,7 +989,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         import Enum
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert %{:imports => version1} = identifiers.defined
 
@@ -1005,7 +997,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         import Enum
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert %{:imports => ^version1} = identifiers.defined
 
@@ -1013,7 +1005,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         import Integer
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert :imports in identifiers.used
       assert {:alias, :"Elixir.Integer"} in identifiers.used
@@ -1030,7 +1022,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         is_even(2)
         """
-        |> eval(evaluator, 1)
+        |> eval_identifiers(evaluator, 1)
 
       assert :imports in identifiers.used
       assert {:module, :"Elixir.Integer"} in identifiers.used
@@ -1039,7 +1031,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         Integer.is_even(2)
         """
-        |> eval(evaluator, 1)
+        |> eval_identifiers(evaluator, 1)
 
       assert {:require, :"Elixir.Integer"} in identifiers.used
       assert {:module, :"Elixir.Integer"} in identifiers.used
@@ -1050,7 +1042,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         %URI{}
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert {:alias, :"Elixir.URI"} in identifiers.used
       assert {:module, :"Elixir.URI"} in identifiers.used
@@ -1061,7 +1053,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         :ok
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       # Every evaluation should depend on process dictionary
       assert :pdict in identifiers.used
@@ -1070,7 +1062,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         Process.put(:x, 1)
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert %{pdict: version1} = identifiers.defined
 
@@ -1078,7 +1070,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         Process.put(:x, 1)
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert %{pdict: ^version1} = identifiers.defined
 
@@ -1086,7 +1078,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
         """
         Process.put(:x, 2)
         """
-        |> eval(evaluator, 0)
+        |> eval_identifiers(evaluator, 0)
 
       assert %{pdict: version2} = identifiers.defined
 
@@ -1112,7 +1104,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
       defmodule Livebook.Runtime.EvaluatorTest.Identifiers.ContextMergingOne do
       end
       """
-      |> eval(evaluator, 0)
+      |> eval_identifiers(evaluator, 0)
 
       """
       y = 2
@@ -1129,7 +1121,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
       defmodule Livebook.Runtime.EvaluatorTest.Identifiers.ContextMergingTwo do
       end
       """
-      |> eval(evaluator, 1)
+      |> eval_identifiers(evaluator, 1)
 
       # Evaluation 0 context
 
@@ -1222,7 +1214,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
       defmodule Livebook.Runtime.EvaluatorTest.Identifiers.ErrorContextMergingOne do
       end
       """
-      |> eval(evaluator, 0)
+      |> eval_identifiers(evaluator, 0)
 
       """
       y = 2
@@ -1241,7 +1233,7 @@ defmodule Livebook.Runtime.EvaluatorTest do
 
       raise "oops"
       """
-      |> eval(evaluator, 1)
+      |> eval_identifiers(evaluator, 1)
 
       # Evaluation 1 context
       #
@@ -1663,6 +1655,56 @@ defmodule Livebook.Runtime.EvaluatorTest do
                in call from erl_eval:do_apply/7 (erl_eval.erl\
              """
     end
+
+    test "identifier tracking: module function call", %{evaluator: evaluator} do
+      identifiers =
+        """
+        lists:reverse([1, 2]).
+        """
+        |> eval_identifiers(evaluator, 0, :erlang)
+
+      assert {:module, :lists} in identifiers.used
+
+      identifiers =
+        """
+        fun lists:reverse/1.
+        """
+        |> eval_identifiers(evaluator, 0, :erlang)
+
+      assert {:module, :lists} in identifiers.used
+    end
+
+    test "identifier tracking: module function call inside a module", %{evaluator: evaluator} do
+      identifiers =
+        """
+        -module(livebook_evaluator_test_function_call).
+
+        -export([call/0, capture/0, macro/0]).
+
+        -define(MOD, string).
+
+        %% Custom attributes can be arbitrary terms, including improper lists
+        -example([a | b]).
+
+        -record(user, {id = rand:uniform()}).
+
+        -spec call() -> calendar:date().
+        call() -> lists:last([{2015, 2, 19}]).
+
+        capture() -> fun maps:keys/1.
+
+        macro() -> ?MOD:length("cat").
+        """
+        |> eval_identifiers(evaluator, 0, :erlang)
+
+      assert {:module, :lists} in identifiers.used
+      assert {:module, :maps} in identifiers.used
+      assert {:module, :string} in identifiers.used
+      assert {:module, :rand} in identifiers.used
+
+      # Remote types are not function calls
+      assert {:module, :calendar} not in identifiers.used
+    end
   end
 
   describe "python evaluation" do
@@ -1798,5 +1840,13 @@ defmodule Livebook.Runtime.EvaluatorTest do
 
       assert message =~ ":bad_return"
     end
+  end
+
+  defp eval_identifiers(code, evaluator, eval_idx, language \\ :elixir) do
+    ref = eval_idx
+    parent_refs = Enum.to_list((eval_idx - 1)..0//-1)
+    Evaluator.evaluate_code(evaluator, language, code, ref, parent_refs)
+    assert_receive {:runtime_evaluation_response, ^ref, _output, metadata}
+    %{used: metadata.identifiers_used, defined: metadata.identifiers_defined}
   end
 end

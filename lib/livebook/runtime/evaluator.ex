@@ -761,6 +761,8 @@ defmodule Livebook.Runtime.Evaluator do
 
       case :compile.forms(forms, [:debug_info, :return]) do
         {:ok, module, binary, warnings} ->
+          trace_erlang_modules_used(forms, env)
+
           file =
             if ebin_path = ebin_path() do
               Path.join(ebin_path, "#{module}.beam")
@@ -830,6 +832,7 @@ defmodule Livebook.Runtime.Evaluator do
         end)
 
       with {:ok, parsed} <- :erl_parse.parse_exprs(tokens),
+           trace_erlang_modules_used(parsed, env),
            {:value, result, new_erl_binding} <- :erl_eval.exprs(parsed, erl_binding) do
         # Simple heuristic to detect the used variables. We look at
         # the tokens and assume all var tokens are used variables.
@@ -875,6 +878,37 @@ defmodule Livebook.Runtime.Evaluator do
         {{:error, kind, error, stacktrace}, []}
     end
   end
+
+  defp trace_erlang_modules_used(
+         {:call, _, {:remote, _, {:atom, _, module}, {:atom, _, name}}, args},
+         env
+       ) do
+    Evaluator.Tracer.trace({:remote_function, [], module, name, length(args)}, env)
+    trace_erlang_modules_used(args, env)
+  end
+
+  defp trace_erlang_modules_used(
+         {:fun, _, {:function, {:atom, _, module}, {:atom, _, name}, {:integer, _, arity}}},
+         env
+       ) do
+    Evaluator.Tracer.trace({:remote_function, [], module, name, arity}, env)
+  end
+
+  # Attributes may hold arbitrary terms, rather than AST, so we ignore
+  # them. The exception is records, where field defaults are expressions
+  defp trace_erlang_modules_used({:attribute, _, name, _}, _env)
+       when name != :record,
+       do: :ok
+
+  defp trace_erlang_modules_used(node, env) when is_tuple(node) do
+    trace_erlang_modules_used(Tuple.to_list(node), env)
+  end
+
+  defp trace_erlang_modules_used(nodes, env) when is_list(nodes) do
+    Enum.each(nodes, &trace_erlang_modules_used(&1, env))
+  end
+
+  defp trace_erlang_modules_used(_node, _env), do: :ok
 
   defp process_erlang_error(env, code, location, module, description) do
     line = :erl_anno.line(location)
