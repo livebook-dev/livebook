@@ -1469,6 +1469,9 @@ defmodule LivebookWeb.SessionLiveTest do
 
       {:ok, view, _} = live(conn, ~p"/sessions/#{session.id}/settings/runtime")
 
+      # The region and volume are set once the Fly data is loaded
+      assert render_async(view) =~ "Grumpy Cat"
+
       # The form is already filled with the runtime configuration, we
       # just save it in a secret
       view
