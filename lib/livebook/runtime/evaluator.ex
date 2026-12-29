@@ -733,12 +733,10 @@ defmodule Livebook.Runtime.Evaluator do
 
   defp eval_erlang(code, binding, env, tmp_dir) do
     case :erl_scan.string(String.to_charlist(code), {1, 1}, [:text]) do
-      {:ok, [{:-, _}, {:atom, _, :module} | _] = tokens, _} ->
-        trace_erlang_modules_used(tokens, env)
+      {:ok, [{:-, _}, {:atom, _, :module} | _], _} ->
         eval_erlang_module(code, binding, env, tmp_dir)
 
       {:ok, tokens, _} ->
-        trace_erlang_modules_used(tokens, env)
         eval_erlang_statements(code, tokens, binding, env)
 
       {:error, {location, module, description}, _end_loc} ->
@@ -746,12 +744,21 @@ defmodule Livebook.Runtime.Evaluator do
     end
   end
 
-  # Simple heuristic: an atom followed by a colon is a module.
-  # This does not detect modules in variables or macros.
-  defp trace_erlang_modules_used(tokens, env) do
-    for [{:atom, _, module}, {:":", _}] <- Enum.chunk_every(tokens, 2, 1, :discard) do
-      Evaluator.Tracer.trace({:remote_function, [], module, nil, nil}, env)
-    end
+  defp trace_erlang_modules_used(forms, env) do
+    Enum.each(forms, fn form ->
+      :erl_syntax_lib.fold(
+        fn
+          {:call, _, {:remote, _, {:atom, _, module}, {:atom, _, name}}, args}, acc ->
+            Evaluator.Tracer.trace({:remote_function, [], module, name, length(args)}, env)
+            acc
+
+          _node, acc ->
+            acc
+        end,
+        :ok,
+        form
+      )
+    end)
   end
 
   # Explain to user: without tmp_dir to write files, they cannot compile erlang-modules
@@ -768,6 +775,7 @@ defmodule Livebook.Runtime.Evaluator do
 
     try do
       {:ok, forms} = :epp.parse_file(filename, source_name: String.to_charlist(env.file))
+      trace_erlang_modules_used(forms, env)
 
       case :compile.forms(forms, [:debug_info]) do
         {:ok, module, binary} ->
@@ -811,6 +819,7 @@ defmodule Livebook.Runtime.Evaluator do
         end)
 
       with {:ok, parsed} <- :erl_parse.parse_exprs(tokens),
+           trace_erlang_modules_used(parsed, env),
            {:value, result, new_erl_binding} <- :erl_eval.exprs(parsed, erl_binding) do
         # Simple heuristic to detect the used variables. We look at
         # the tokens and assume all var tokens are used variables.

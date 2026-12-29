@@ -1485,6 +1485,43 @@ defmodule Livebook.Runtime.EvaluatorTest do
       assert {:module, :lists} in metadata.identifiers_used
     end
 
+    test "tracks modules used through erlang macros", %{
+      evaluator: evaluator
+    } do
+      code = """
+      -module(tryme).
+
+      -export([go/0]).
+      -define(MOD, lists).
+
+      go() -> ?MOD:reverse([1, 2]).
+      """
+
+      Evaluator.evaluate_code(evaluator, :erlang, code, :code_1, [])
+
+      assert_receive {:runtime_evaluation_response, :code_1, terminal_text(_), metadata}
+      assert {:module, :lists} in metadata.identifiers_used
+    end
+
+    test "does not track remote types as function calls", %{
+      evaluator: evaluator
+    } do
+      code = """
+      -module(tryme).
+
+      -export([go/0]).
+
+      -spec go() -> calendar:date().
+      go() -> {2015, 02, 19}.
+      """
+
+      Evaluator.evaluate_code(evaluator, :erlang, code, :code_1, [])
+
+      assert_receive {:runtime_evaluation_response, :code_1, terminal_text(_), metadata}
+      refute {:module, :calendar} in metadata.identifiers_used
+    end
+
+
     test "mixed erlang/elixir bindings", %{evaluator: evaluator} do
       Evaluator.evaluate_code(evaluator, :elixir, "x = 1", :code_1, [])
       Evaluator.evaluate_code(evaluator, :erlang, "Y = X.", :code_2, [:code_1])

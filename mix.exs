@@ -47,6 +47,7 @@ defmodule Livebook.MixProject do
       extra_applications: [
         :logger,
         :runtime_tools,
+        :syntax_tools,
         :os_mon,
         :inets,
         :ssl,
