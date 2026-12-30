@@ -68,4 +68,26 @@ defmodule Livebook.UtilsTest do
       assert Livebook.Utils.shell_quote("x' ; id ; echo '") == "'x'\\'' ; id ; echo '\\'''"
     end
   end
+
+  describe "validate_not_s3_url/3" do
+    test "adds an error for s3 URLs" do
+      for url <- ["s3://bucket/notebook.livemd", "S3://bucket/notebook.livemd"] do
+        changeset =
+          {%{url: nil}, %{url: :string}}
+          |> Ecto.Changeset.cast(%{url: url}, [:url])
+          |> Livebook.Utils.validate_not_s3_url(:url, "invalid s3:// URL scheme")
+
+        assert changeset.errors == [url: {"invalid s3:// URL scheme", []}]
+      end
+    end
+
+    test "does not add an error for other URLs" do
+      changeset =
+        {%{url: nil}, %{url: :string}}
+        |> Ecto.Changeset.cast(%{url: "https://example.com/notebook.livemd"}, [:url])
+        |> Livebook.Utils.validate_not_s3_url(:url, "invalid s3:// URL scheme")
+
+      assert changeset.errors == []
+    end
+  end
 end

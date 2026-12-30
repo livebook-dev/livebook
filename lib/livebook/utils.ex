@@ -284,7 +284,7 @@ defmodule Livebook.Utils do
   @spec validate_not_s3_url(Ecto.Changeset.t(), atom(), String.t()) :: Ecto.Changeset.t()
   def validate_not_s3_url(changeset, field, message) do
     Ecto.Changeset.validate_change(changeset, field, fn ^field, url ->
-      if valid_url?(url) and String.starts_with?(url, "s3://") do
+      if String.starts_with?(String.downcase(url), "s3://") do
         [{field, message}]
       else
         []
