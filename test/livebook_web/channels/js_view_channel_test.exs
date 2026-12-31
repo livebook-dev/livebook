@@ -20,7 +20,7 @@ defmodule LivebookWeb.JSViewChannelTest do
     assert_receive {:connect, from, %{}}
     send(from, {:connect_reply, [1, 2, 3], %{ref: "1"}})
 
-    assert_push "init:1:id1", %{"root" => [[true], [1, 2, 3]]}
+    assert_push "init:1:id1", %{"root" => [[true, nil], [1, 2, 3]]}
   end
 
   test "loads initial data for multiple connections separately", %{socket: socket} do
@@ -29,11 +29,11 @@ defmodule LivebookWeb.JSViewChannelTest do
 
     assert_receive {:connect, from, %{}}
     send(from, {:connect_reply, [1, 2, 3], %{ref: "1"}})
-    assert_push "init:1:id1", %{"root" => [[true], [1, 2, 3]]}
+    assert_push "init:1:id1", %{"root" => [[true, nil], [1, 2, 3]]}
 
     assert_receive {:connect, from, %{}}
     send(from, {:connect_reply, [1, 2, 3], %{ref: "1"}})
-    assert_push "init:1:id2", %{"root" => [[true], [1, 2, 3]]}
+    assert_push "init:1:id2", %{"root" => [[true, nil], [1, 2, 3]]}
   end
 
   test "sends init failure when the widget server terminates", %{socket: socket} do
@@ -51,7 +51,7 @@ defmodule LivebookWeb.JSViewChannelTest do
     push(socket, "connect", %{"connect_token" => connect_token, "ref" => "1", "id" => "id1"})
     push(socket, "connect", %{"connect_token" => connect_token, "ref" => "1", "id" => "id2"})
 
-    assert_push "init:1:id1", %{"root" => [[true], [1, 2, 3]]}
+    assert_push "init:1:id1", %{"root" => [[true, nil], [1, 2, 3]]}
 
     assert_push "init:1:id2", %{"root" => [[false], nil]}
   end
@@ -74,7 +74,18 @@ defmodule LivebookWeb.JSViewChannelTest do
     send(from, {:connect_reply, [1, 2, 3], %{ref: "1"}})
 
     send(from, {:event, "ping", [1, 2, 3], %{ref: "1"}})
-    assert_push "event:1", %{"root" => [["ping"], [1, 2, 3]]}
+    assert_push "event:1", %{"root" => [["ping", nil], [1, 2, 3]]}
+  end
+
+  test "includes the sequence number in server messages when available", %{socket: socket} do
+    push(socket, "connect", %{"connect_token" => connect_token(), "ref" => "1", "id" => "id1"})
+
+    assert_receive {:connect, from, %{}}
+    send(from, {:connect_reply, [1, 2, 3], %{ref: "1", seq: 10}})
+    send(from, {:event, "ping", [1, 2, 3], %{ref: "1", seq: 11}})
+
+    assert_push "init:1:id1", %{"root" => [[true, 10], [1, 2, 3]]}
+    assert_push "event:1", %{"root" => [["ping", 11], [1, 2, 3]]}
   end
 
   test "ignores client events when no connection is found", %{socket: socket} do
@@ -94,7 +105,7 @@ defmodule LivebookWeb.JSViewChannelTest do
       send(from, {:connect_reply, payload, %{ref: "1"}})
 
       assert_push "init:1:id1",
-                  {:binary, <<26::size(32), "[[true],{\"message\":\"hey\"}]", 1, 2, 3>>}
+                  {:binary, <<31::size(32), "[[true,null],{\"message\":\"hey\"}]", 1, 2, 3>>}
     end
 
     test "form client to server", %{socket: socket} do

@@ -211,11 +211,16 @@ defprotocol Livebook.Runtime do
 
   And expect the following reply:
 
-      {:connect_reply, payload, info :: %{ref: ref()}}
+      {:connect_reply, payload, info :: %{ref: ref(), optional(:seq) => pos_integer()}}
 
   The server process may then keep sending one of the following events:
 
-      {:event, event :: String.t(), payload, info :: %{ref: ref()}}
+      {:event, event :: String.t(), payload, info :: %{ref: ref(), optional(:seq) => pos_integer()}}
+
+  The reply and the events may reach the browser out of order. The
+  server process should include `:seq`, a number increasing with every
+  such message, so that the browser can tell which events happened
+  after the reply.
 
   The client process may keep sending one of the following events:
 
