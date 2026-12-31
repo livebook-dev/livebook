@@ -88,7 +88,7 @@ defmodule LivebookWeb.JSViewChannel do
   end
 
   @impl true
-  def handle_info({:connect_reply, payload, %{ref: ref}}, socket) do
+  def handle_info({:connect_reply, payload, %{ref: ref} = info}, socket) do
     # Multiple connections for the same reference may be establish,
     # the replies come sequentially and we dispatch them according
     # to the clients queue
@@ -98,7 +98,7 @@ defmodule LivebookWeb.JSViewChannel do
         {id, queue}
       end)
 
-    with {:error, error} <- try_push(socket, "init:#{ref}:#{id}", [true], payload) do
+    with {:error, error} <- try_push(socket, "init:#{ref}:#{id}", [true, info[:seq]], payload) do
       message = "Failed to serialize initial widget data, " <> error
       push(socket, "error:#{ref}", %{"message" => message, "init" => true})
     end
@@ -117,8 +117,8 @@ defmodule LivebookWeb.JSViewChannel do
     {:noreply, socket}
   end
 
-  def handle_info({:event, event, payload, %{ref: ref}}, socket) do
-    with {:error, error} <- try_push(socket, "event:#{ref}", [event], payload) do
+  def handle_info({:event, event, payload, %{ref: ref} = info}, socket) do
+    with {:error, error} <- try_push(socket, "event:#{ref}", [event, info[:seq]], payload) do
       message = "Failed to serialize widget data, " <> error
       push(socket, "error:#{ref}", %{"message" => message})
     end
@@ -161,12 +161,12 @@ defmodule LivebookWeb.JSViewChannel do
     end
   end
 
-  defp fastlane_encoder({:event, event, payload, %{ref: ref}}) do
+  defp fastlane_encoder({:event, event, payload, %{ref: ref} = info}) do
     run_safely(fn ->
       Phoenix.Socket.V2.JSONSerializer.fastlane!(%Phoenix.Socket.Broadcast{
         topic: "js_view",
         event: "event:#{ref}",
-        payload: transport_encode!([event], payload)
+        payload: transport_encode!([event, info[:seq]], payload)
       })
     end)
   end
