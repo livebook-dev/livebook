@@ -68,8 +68,8 @@ const JSView = {
     this.childToken = randomToken();
     this.childReadyPromise = null;
     this.childReady = false;
-    this.initReceived = false;
-    this.initFailed = false;
+    // Possible values are "pending", "ready", and "failed".
+    this.initStatus = "pending";
     this.initSeq = null;
     this.earlyEvents = [];
     this.syncCallbackQueue = [];
@@ -122,8 +122,7 @@ const JSView = {
       `error:${this.props.ref}`,
       ({ message, init }) => {
         if (init) {
-          this.initFailed = true;
-          this.earlyEvents = [];
+          this.handleInitFailure();
           this.removeSkeleton();
         }
         this.handleServerError(message);
@@ -433,7 +432,17 @@ const JSView = {
     }
   },
 
+  handleInitFailure() {
+    // Another view with the same ref may have failed to initialize.
+    if (this.initStatus === "pending") {
+      this.initStatus = "failed";
+      this.earlyEvents = [];
+    }
+  },
+
   handleInitUnreachable() {
+    this.handleInitFailure();
+
     const container = document.createElement("div");
     container.classList.add("info-box");
     this.el.prepend(container);
@@ -441,7 +450,7 @@ const JSView = {
   },
 
   handleServerInit(payload, seq) {
-    this.initReceived = true;
+    this.initStatus = "ready";
     this.initSeq = seq;
 
     this.childReadyPromise.then(() => {
@@ -457,12 +466,12 @@ const JSView = {
   },
 
   handleServerEvent(event, payload, seq) {
-    if (!this.initReceived) {
+    if (this.initStatus !== "ready") {
       // Broadcasted events don't go through the channel process, so
       // they may arrive before the initial data. We keep them until
       // we know if the data already accounts for them. Older Kino
       // versions don't send the sequence number, so we cannot tell
-      if (seq && !this.initFailed) {
+      if (this.initStatus === "pending" && seq) {
         this.earlyEvents.push({ event, payload, seq });
       }
 
