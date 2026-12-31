@@ -279,15 +279,25 @@ defmodule Livebook.Utils do
   end
 
   @doc """
-  Validates a change is not an S3 URL.
+  Validates a change is a valid URL to fetch content from.
+
+  Same as `validate_url/3`, but has a more specific error for `s3://` URLs.
   """
-  @spec validate_not_s3_url(Ecto.Changeset.t(), atom(), String.t()) :: Ecto.Changeset.t()
-  def validate_not_s3_url(changeset, field, message) do
+  @spec validate_content_url(Ecto.Changeset.t(), atom(), keyword()) :: Ecto.Changeset.t()
+  def validate_content_url(changeset, field, opts \\ []) do
     Ecto.Changeset.validate_change(changeset, field, fn ^field, url ->
-      if valid_url?(url) and String.starts_with?(url, "s3://") do
-        [{field, message}]
-      else
-        []
+      cond do
+        valid_url?(url, opts) ->
+          []
+
+        String.starts_with?(String.downcase(url), "s3://") ->
+          [
+            {field,
+             ~s{invalid s3:// URL scheme, you must first connect to the Cloud Storage in your Workspace page and then choose the relevant file in "From storage"}}
+          ]
+
+        true ->
+          [{field, "must be a valid URL"}]
       end
     end)
   end
