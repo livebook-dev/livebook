@@ -3,6 +3,7 @@ defmodule Livebook.Config do
 
   @type authentication ::
           %{mode: :password, secret: String.t()}
+          | %{mode: :password, validator: {module(), atom(), [term()]}}
           | %{mode: :token, secret: String.t()}
           | %{mode: :disabled}
 
@@ -81,6 +82,7 @@ defmodule Livebook.Config do
   @spec authentication() :: authentication()
   def authentication() do
     case Application.fetch_env!(:livebook, :authentication) do
+      {:password_validator, {_m, _f, _a} = validator} -> %{mode: :password, validator: validator}
       {:password, password} -> %{mode: :password, secret: password}
       :token -> %{mode: :token, secret: auth_token()}
       :disabled -> %{mode: :disabled}

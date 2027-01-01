@@ -23,12 +23,31 @@ defmodule LivebookWeb.AuthPlug do
   end
 
   @doc """
-  Stores in the session the secret for the given mode.
+  Stores credentials for the given mode in the session. For a custom
+  password validator, only a successful validation is stored.
   """
   @spec store(Plug.Conn.t(), Livebook.Config.authentication_mode(), String.t()) :: Plug.Conn.t()
+  def store(conn, :password, value) do
+    case authentication(conn) do
+      %{mode: :password, validator: {module, function, args} = validator} ->
+        if is_binary(value) and apply(module, function, [value | args]) == true do
+          store_hash(conn, :password_validator, validator_hash(validator))
+        else
+          conn
+        end
+
+      _ ->
+        store_hash(conn, :password, hash(value))
+    end
+  end
+
   def store(conn, mode, value) do
+    store_hash(conn, mode, hash(value))
+  end
+
+  defp store_hash(conn, mode, hash) do
     conn
-    |> put_session(key(conn.port, mode), hash(value))
+    |> put_session(key(conn.port, mode), hash)
     |> configure_session(renew: true)
   end
 
@@ -44,6 +63,9 @@ defmodule LivebookWeb.AuthPlug do
     case authentication(session) do
       %{mode: :disabled} ->
         true
+
+      %{mode: :password, validator: validator} ->
+        session[key(port, :password_validator)] == validator_hash(validator)
 
       %{mode: mode, secret: secret} when mode in [:token, :password] ->
         secret_hash = session[key(port, mode)]
@@ -146,6 +168,7 @@ defmodule LivebookWeb.AuthPlug do
 
   defp key(port, mode), do: "#{port}:#{mode}"
   defp hash(value), do: :crypto.hash(:sha256, value)
+  defp validator_hash(validator), do: hash(:erlang.term_to_binary(validator))
 
   @doc """
   Returns the authentication configuration for the given `conn` or
